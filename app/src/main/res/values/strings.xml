@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FraudSentinel</string>
+    <string name="no_browser">No browser is available to open this link.</string>
+</resources>

@@ -4,6 +4,7 @@ import { Sidebar, TopNavbar, ToastNotification } from "./Dashboard";
 import { Reveal, HoverButton } from "../components/Motion";
 import { motion, AnimatePresence } from "framer-motion";
 import { analysisApi } from "../services/api";
+import LinkReports from "../components/LinkReports";
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   BarChart, Bar, Cell, YAxis as BarYAxis, XAxis as BarXAxis
@@ -11,7 +12,7 @@ import {
 function riskBucketFromLevel(level) {
   const u = (level || "").toUpperCase();
   if (u.includes("HIGH")) return "HIGH";
-  if (u.includes("MEDIUM") || u.includes("MODERATE")) return "MEDIUM";
+  if (u.includes("MEDIUM") || u.includes("MODERATE") || u === "REVIEW") return "MEDIUM";
   return "SAFE";
 }
 function featuresToBarData(features) {
@@ -77,6 +78,8 @@ function mapHistoryItem(item) {
         })()
       : "Recently",
     prob: Number(prob) || 0,
+    isLinkScan: res.kind === "url",
+    links: res.links,
     behavior: res.behavior_score ?? 0,
     levelLabel: levelStr,
     explanation: res.explanation || res.llm_explanation || res.reasoning || "No explanation stored.",
@@ -86,17 +89,18 @@ function mapHistoryItem(item) {
     keySignals: [],
   };
 }
-function RiskBadge({ level }) {
+function RiskBadge({ level, isLinkScan = false }) {
   const styles = {
     HIGH: "bg-red-100 text-red-800 border-red-200",
     MEDIUM: "bg-amber-100 text-amber-800 border-amber-200",
     SAFE: "bg-emerald-100 text-emerald-800 border-emerald-200"
   };
-  const icon = { HIGH: "warning", MEDIUM: "info", SAFE: "check_circle" };
+  const icon = { HIGH: "warning", MEDIUM: "info", SAFE: isLinkScan ? "link" : "check_circle" };
+  const label = isLinkScan ? { HIGH: "High risk", MEDIUM: "Review", SAFE: "Few warning signs" }[level] : level;
   return (
     <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${styles[level]} uppercase tracking-wider`}>
       <span className="material-symbols-outlined text-[12px]">{icon[level]}</span>
-      {level}
+      {label}
     </div>
   );
 }
@@ -143,7 +147,7 @@ function HistoryList({ conversations, activeId, setActiveId, filter, setFilter, 
     filtered = filtered.filter(c => c.title.toLowerCase().includes(searchQuery.toLowerCase()) || c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()));
   }
   return (
-    <div className="w-80 md:w-96 bg-white border-r border-surface-variant h-full flex flex-col shrink-0">
+    <div className="w-full max-h-[42%] md:max-h-none md:w-80 xl:w-96 bg-white border-b md:border-b-0 md:border-r border-surface-variant md:h-full flex flex-col shrink-0">
       {}
       <div className="p-4 border-b border-surface-variant bg-slate-50/50">
         <h2 className="font-bold text-slate-900 text-lg mb-4">Conversations</h2>
@@ -200,10 +204,10 @@ function HistoryList({ conversations, activeId, setActiveId, filter, setFilter, 
                   </div>
                   <p className="text-xs text-slate-500 truncate mb-2">{c.lastMessage}</p>
                   <div className="flex items-center justify-between mt-2">
-                    <RiskBadge level={c.risk} />
-                    <span className={`text-xs font-bold ${c.prob > 0.7 ? 'text-red-500' : c.prob > 0.3 ? 'text-amber-500' : 'text-emerald-500'}`}>
+                    <RiskBadge level={c.risk} isLinkScan={c.isLinkScan} />
+                    {!c.isLinkScan && <span className={`text-xs font-bold ${c.prob > 0.7 ? 'text-red-500' : c.prob > 0.3 ? 'text-amber-500' : 'text-emerald-500'}`}>
                       {(c.prob * 100).toFixed(0)}%
-                    </span>
+                    </span>}
                   </div>
                 </motion.div>
               ))}
@@ -256,6 +260,19 @@ function ChatPanel({ conversation, toggleInsights, showInsights, onDelete, onExp
       </div>
     );
   }
+  if (conversation.isLinkScan) {
+    return (
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-base font-bold text-slate-900">Saved link report</h2>
+          <button aria-label="Delete link report" title="Delete link report" onClick={() => onDelete(conversation.id)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600">
+            <span className="material-symbols-outlined text-[20px]">delete</span>
+          </button>
+        </div>
+        <LinkReports links={conversation.links} />
+      </div>
+    );
+  }
   const handleContinue = async (e) => {
     e.preventDefault();
     if (!inputText.trim()) return;
@@ -267,7 +284,7 @@ function ChatPanel({ conversation, toggleInsights, showInsights, onDelete, onExp
     setInputText("");
   };
   return (
-    <div className="flex-grow flex flex-col bg-slate-50 h-full overflow-hidden relative">
+    <div className="min-h-0 min-w-0 flex-1 flex flex-col bg-slate-50 overflow-hidden relative">
       {}
       <div className="h-16 px-6 bg-white border-b border-surface-variant flex items-center justify-between shrink-0 shadow-sm z-20">
         <div className="flex items-center gap-4">
@@ -305,10 +322,11 @@ function ChatPanel({ conversation, toggleInsights, showInsights, onDelete, onExp
         </div>
       </div>
       {}
-      <div className="flex-grow overflow-y-auto p-6 scroll-smooth">
+      <div className="min-h-0 flex-grow overflow-y-auto p-4 md:p-6 scroll-smooth">
         {conversation.messages.map(msg => (
           <ChatMessage key={msg.id} msg={msg} />
         ))}
+        <LinkReports links={conversation.links} />
         {isSubmitting && (
            <div className="flex justify-end mb-4">
              <div className="bg-primary text-white px-4 py-2.5 rounded-2xl rounded-tr-sm text-sm opacity-50 flex items-center gap-2">
@@ -340,13 +358,16 @@ function ChatPanel({ conversation, toggleInsights, showInsights, onDelete, onExp
     </div>
   );
 }
-function InsightsPanel({ conversation }) {
+function InsightsPanel({ conversation, onClose }) {
   if (!conversation) return null;
   return (
-    <div className="w-80 md:w-96 bg-white border-l border-surface-variant h-full flex flex-col shrink-0 overflow-y-auto">
+    <div className="absolute inset-y-0 right-0 z-30 w-full max-w-sm xl:static xl:w-80 bg-white border-l border-surface-variant h-full flex flex-col shrink-0 overflow-y-auto">
       <div className="p-4 border-b border-surface-variant sticky top-0 bg-white/90 backdrop-blur-md z-10">
         <h2 className="font-bold text-slate-900 text-lg flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">insights</span> Detailed Insights
+          <button aria-label="Close insights" onClick={onClose} className="ml-auto p-1 text-slate-500 hover:text-slate-900">
+            <span className="material-symbols-outlined">close</span>
+          </button>
         </h2>
       </div>
       <div className="p-6 space-y-8">
@@ -409,7 +430,7 @@ export default function History() {
   const [filter, setFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeId, setActiveId] = useState(null);
-  const [showInsights, setShowInsights] = useState(true);
+  const [showInsights, setShowInsights] = useState(() => window.matchMedia("(min-width: 1280px)").matches);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -498,7 +519,7 @@ export default function History() {
       <div className="flex-grow flex flex-col min-w-0 h-screen overflow-hidden relative">
         <TopNavbar title="Conversation History" />
         {}
-        <div className="flex-grow flex overflow-hidden">
+        <div className="min-h-0 flex-grow flex flex-col md:flex-row overflow-hidden relative">
           {loadError && (
             <div className="absolute top-20 left-1/2 -translate-x-1/2 z-40 bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium px-4 py-2 rounded-lg shadow">
               {loadError}
@@ -525,8 +546,8 @@ export default function History() {
             onExport={handleExport}
             onContinue={handleContinueConversation}
           />
-          {showInsights && !isLoading && activeConversation && (
-            <InsightsPanel conversation={activeConversation} />
+          {showInsights && !isLoading && activeConversation && !activeConversation.isLinkScan && (
+            <InsightsPanel conversation={activeConversation} onClose={() => setShowInsights(false)} />
           )}
         </div>
         {}

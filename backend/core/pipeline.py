@@ -2,6 +2,7 @@ import logging
 from config.config import LR_WEIGHT, BERT_WEIGHT, BEHAVIOR_WEIGHT
 from data_pipeline.data_cleaner import clean_text
 from core.feature_extractor import extract_features, behavior_score
+from core.url_intelligence import url_risk_score
 from models.predict import get_lr_probability
 from models.transformer_model import predict_transformer
 from core.llm_engine import generate_llm_explanation
@@ -49,7 +50,8 @@ def run_message_analysis(text: str, prev_text: str = None) -> dict:
     try:
         cleaned = clean_text(text)
         prev_cleaned = clean_text(prev_text) if prev_text else None
-        features = extract_features(cleaned, prev_text=prev_cleaned)
+        url_data = url_risk_score(text)
+        features = extract_features(cleaned, prev_text=prev_cleaned, url_data=url_data)
         lr_prob = get_lr_probability(cleaned)
         bert_res = predict_transformer(cleaned)
         bert_prob = bert_res.get("probability", 0.5)
@@ -65,6 +67,7 @@ def run_message_analysis(text: str, prev_text: str = None) -> dict:
             "behavior_score": round(b_score, 4),
             "behavior_level": level,
             "features": features,
+            "links": url_data["links"],
             "explanation": explanation
         }
     except Exception as e:
@@ -103,6 +106,18 @@ def run_analysis_pipeline(conversation: dict) -> dict:
             })
         except:
             llm_explanation = final_msg["explanation"]
+        links_by_signals = {
+            (link["domain"], tuple(link["signals"])): link
+            for message in results for link in message.get("links", [])
+        }
+        links = sorted(links_by_signals.values(), key=lambda link: link["score"], reverse=True)
+        if links:
+            strongest = links[0]
+            link_score = max(0.4, strongest["score"]) if strongest["level"] == "REVIEW" else strongest["score"]
+            if strongest["level"] != "LOW SIGNALS" and link_score >= final_score:
+                final_score = link_score
+                level = get_risk_level(final_score)
+                llm_explanation = "A link in this analysis has warning signs. Review the link check before opening it."
         return {
             "conversation_id": conversation.get("conversation_id", "unknown"),
             "final_score": final_score,
@@ -111,6 +126,7 @@ def run_analysis_pipeline(conversation: dict) -> dict:
             "behavior_level": level,
             "behavior_score": final_msg["behavior_score"],
             "messages_analysis": results,
+            "links": links,
             "explanation": llm_explanation,
             "llm_explanation": llm_explanation
         }

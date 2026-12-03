@@ -119,7 +119,7 @@ def keyword_score(text: str, keywords: list, category: str = "",
         return 0.75
     else:
         return 1.0
-def extract_features(text: str, prev_text: str = None) -> dict:
+def extract_features(text: str, prev_text: str = None, *, url_data: dict | None = None) -> dict:
     if not text or not isinstance(text, str):
         return {
             "urgency": 0.0,
@@ -129,7 +129,8 @@ def extract_features(text: str, prev_text: str = None) -> dict:
             "link_risk": 0.0
         }
     text_lower = text.lower()
-    url_data = url_risk_score(text)
+    if url_data is None:
+        url_data = url_risk_score(text)
     features = {
         "urgency": keyword_score(text, URGENCY_KEYWORDS, "urgency"),
         "authority": keyword_score(text, AUTHORITY_KEYWORDS, "authority"),

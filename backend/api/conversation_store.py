@@ -10,6 +10,20 @@ def _safe_json_load(data):
     except (json.JSONDecodeError, TypeError) as exc:
         logger.warning("Corrupt JSON in DB row: %s", exc)
         return None
+
+def conversation_messages(input_data):
+    messages = list(input_data.get("messages") or [])
+    if input_data.get("text"):
+        # Older single-message records stored the first message separately.
+        messages.insert(0, {"text": input_data["text"]})
+    return messages
+
+def _load_input(data):
+    input_data = _safe_json_load(data)
+    if isinstance(input_data, dict) and input_data.get("text") and input_data.get("messages"):
+        input_data["messages"] = conversation_messages(input_data)
+        input_data.pop("text")
+    return input_data
 def save_conversation(input_data, result, user_id):
     conv_id = str(uuid.uuid4())
     input_data["user_id"] = user_id
@@ -38,7 +52,7 @@ def get_conversation(conv_id: str, user_id: str):
     return {
         "id": row["id"],
         "timestamp": row["timestamp"],
-        "input": _safe_json_load(row["input"]),
+        "input": _load_input(row["input"]),
         "result": _safe_json_load(row["result"]),
     }
 def get_all_conversations(user_id: str, limit: int = 50):
@@ -54,27 +68,27 @@ def get_all_conversations(user_id: str, limit: int = 50):
         out.append({
             "id": r["id"],
             "timestamp": r["timestamp"],
-            "input": _safe_json_load(r["input"]),
+            "input": _load_input(r["input"]),
             "result": _safe_json_load(r["result"]),
         })
     return out
-def append_to_conversation(conv_id: str, new_message: dict, result: dict, user_id: str):
-    record = get_conversation(conv_id, user_id)
-    if record is None:
-        return None
-    conv_input = record.get("input") or {}
-    messages = list(conv_input.get("messages") or [])   # safe copy
-    messages.append(new_message)
-    conv_input["messages"] = messages
+def append_to_conversation(conv_id: str, previous_input: dict, messages: list, result: dict, user_id: str):
+    conv_input = {**previous_input, "messages": messages}
+    conv_input.pop("text", None)
     with db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         cursor = conn.cursor()
+        row = cursor.execute(
+            "SELECT input FROM conversations WHERE id = ? AND user_id = ?",
+            (conv_id, user_id),
+        ).fetchone()
+        if row is None or (_load_input(row["input"]) or {}) != previous_input:
+            return False
         cursor.execute(
-            "UPDATE conversations SET input = ?, result = ? WHERE id = ?",
-            (json.dumps(conv_input), json.dumps(result), conv_id),
+            "UPDATE conversations SET input = ?, result = ? WHERE id = ? AND user_id = ?",
+            (json.dumps(conv_input), json.dumps(result), conv_id, user_id),
         )
-    record["input"] = conv_input
-    record["result"] = result
-    return record
+    return True
 def delete_conversation(conv_id: str, user_id: str):
     with db() as conn:
         cursor = conn.cursor()

@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+import { apiBase, apiUnavailable } from "../platform";
 export function normalizeConversationMessages(messages) {
   if (!Array.isArray(messages)) return [];
   return messages.map((m) =>
@@ -6,15 +6,16 @@ export function normalizeConversationMessages(messages) {
   );
 }
 async function api(endpoint, options = {}) {
+  if (!apiBase) return { error: apiUnavailable, _network: true };
   const token = localStorage.getItem("token");
   const headers = { "Content-Type": "application/json", ...options.headers };
   if (token) headers["Authorization"] = `Bearer ${token}`;
   let res;
   try {
-    res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+    res = await fetch(`${apiBase}${endpoint}`, { ...options, headers });
   } catch {
     return {
-      error: "Server not reachable. Start the API (uvicorn) or check the URL.",
+      error: apiUnavailable,
       _network: true,
     };
   }
@@ -59,8 +60,9 @@ async function api(endpoint, options = {}) {
   return data;
 }
 export async function checkHealth() {
+  if (!apiBase) return false;
   try {
-    const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${apiBase}/health`, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const data = await res.json();
       return data.status === "ok";
@@ -77,6 +79,8 @@ export const authApi = {
     api("/register", { method: "POST", body: JSON.stringify({ username, password }) }),
 };
 export const analysisApi = {
+  analyzeUrl: (url) =>
+    api("/analyze-url", { method: "POST", body: JSON.stringify({ url }) }),
   analyzeMessage: (text) =>
     api("/analyze-message", { method: "POST", body: JSON.stringify({ text }) }),
   analyzeConversation: (messages, conversation_id = "web_input") =>

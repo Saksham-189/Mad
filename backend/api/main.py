@@ -8,6 +8,7 @@ from api.feedback_store import save_feedback
 from api.feedback_store import update_thresholds
 from api.feedback_store import update_behavior_weights
 from core.llm_engine import generate_llm_explanation
+from core.url_intelligence import analyze_url
 from api.database import init_db
 init_db()
 from api.conversation_store import (
@@ -15,6 +16,7 @@ from api.conversation_store import (
     get_all_conversations,
     get_conversation,
     append_to_conversation,
+    conversation_messages,
     delete_conversation,
 )
 from api.user_store import create_user, verify_user, create_session
@@ -34,6 +36,8 @@ app.add_middleware(
 )
 class MessageRequest(BaseModel):
     text: str
+class UrlRequest(BaseModel):
+    url: str
 class ConversationMessage(BaseModel):
     text: str
 class ConversationRequest(BaseModel):
@@ -55,6 +59,23 @@ class SaveConversationRequest(BaseModel):
 def health():
     return {"status": "ok"}
 from core.pipeline import run_analysis_pipeline
+@app.post("/analyze-url")
+def analyze_url_request(req: UrlRequest, user_id: str = Depends(get_current_user)):
+    try:
+        report = analyze_url(req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    check_rate_limit(user_id)
+    result = {
+        "kind": "url",
+        "final_score": report["score"],
+        "final_risk_level": report["level"],
+        "links": [report],
+        "explanation": "The check uses warning signs in the URL text.",
+    }
+    conversation_id = save_conversation({"type": "url", "text": report["domain"]}, result, user_id)
+    return safe_response({**result, "conversation_id": conversation_id})
+
 @app.post("/analyze-message")
 def analyze_message(req: MessageRequest, user_id: str = Depends(get_current_user)):
     check_rate_limit(user_id)
@@ -121,14 +142,17 @@ def get_single(conv_id: str, user_id: str = Depends(get_current_user)):
 @app.put("/conversations/{conv_id}")
 def continue_conversation(conv_id: str, req: ContinueConversationRequest, user_id: str = Depends(get_current_user)):
     check_rate_limit(user_id)
+    message = req.message.strip()
+    if not message or len(message) > 5000:
+        return safe_response(error="invalid input")
     record = get_conversation(conv_id, user_id)
     if not record:
         return safe_response(error="Conversation not found")
     conv_input = record.get("input") or {}
-    messages = list(conv_input.get("messages") or [])
-    if conv_input.get("text") and not messages:
-        messages = [{"text": conv_input["text"]}]
-    messages.append({"text": req.message})
+    if conv_input.get("type") == "url":
+        raise HTTPException(status_code=400, detail="Run a new link check or start a text analysis.")
+    messages = conversation_messages(conv_input)
+    messages.append({"text": message})
     conversation = {
         "conversation_id": conv_id,
         "messages": messages
@@ -137,7 +161,8 @@ def continue_conversation(conv_id: str, req: ContinueConversationRequest, user_i
         result = run_analysis_pipeline(conversation)
         if result.get("error"):
             return safe_response(error=result["error"])
-        updated_record = append_to_conversation(conv_id, {"text": req.message}, result, user_id)
+        if not append_to_conversation(conv_id, conv_input, messages, result, user_id):
+            return safe_response(error="Conversation changed. Refresh history and try again.")
         result["conversation_id"] = conv_id
         result["user_id"] = user_id
         return safe_response(result)

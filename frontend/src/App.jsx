@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom"
+import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom"
 import Landing from "./pages/Landing"
 import Auth, { AuthGuard } from "./pages/Auth"
 import Dashboard from "./pages/Dashboard"
@@ -12,9 +12,11 @@ import UIStates from "./pages/UIStates"
 import Settings from "./pages/Settings"
 import Visualization from "./pages/Visualization"
 import About from "./pages/About"
+import { isAndroid } from './platform'
+const Router = isAndroid ? HashRouter : BrowserRouter
 function App() {
   return (
-    <BrowserRouter>
+    <Router>
       <Routes>
         {}
         <Route path="/" element={<Landing />} />
@@ -35,7 +37,7 @@ function App() {
         <Route path="/profile" element={<AuthGuard><Profile /></AuthGuard>} />
         <Route path="/ui-states" element={<AuthGuard><UIStates /></AuthGuard>} />
       </Routes>
-    </BrowserRouter>
+    </Router>
   )
 }
 export default App

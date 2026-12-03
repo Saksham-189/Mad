@@ -70,6 +70,9 @@ models/distilbert_training_output/
 # IDE / Editor
 .vscode/
 .idea/
+.gradle/
+.kotlin/
+local.properties
 .qodo/
 *.swp
 *.swo

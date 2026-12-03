@@ -1,0 +1,137 @@
+import java.nio.file.Files
+import static java.nio.file.StandardCopyOption.REPLACE_EXISTING
+
+plugins {
+    id 'com.android.application' version '9.5.3'
+}
+
+android {
+    namespace = 'com.saksham.fraudsentinel'
+    compileSdk {
+        version = release(37)
+    }
+
+    defaultConfig {
+        applicationId = 'com.saksham.fraudsentinel'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.8.2'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}
+
+abstract class BuildAndroidWebAssets extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getWebFiles()
+
+    @Internal
+    abstract DirectoryProperty getFrontendDirectory()
+
+    @Internal
+    abstract DirectoryProperty getDependencyDirectory()
+
+    @Input
+    abstract Property<String> getBuildMode()
+
+    @Input
+    abstract Property<String> getApiUrl()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    @TaskAction
+    void bundle() {
+        File frontend = frontendDirectory.get().asFile
+        execOperations.exec {
+            workingDir frontend
+            commandLine 'node', dependencyDirectory.file('node_modules/vite/bin/vite.js').get().asFile, 'build',
+                '--mode', buildMode.get(), '--outDir', outputDirectory.get().asFile,
+                '--emptyOutDir'
+        }
+    }
+}
+
+abstract class InstallAndroidWebDependencies extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getManifests()
+
+    @Internal
+    abstract DirectoryProperty getInstallDirectory()
+
+    @OutputFile
+    abstract RegularFileProperty getInstallMarker()
+
+    @Inject
+    abstract ExecOperations getExecOperations()
+
+    @TaskAction
+    void install() {
+        File directory = installDirectory.get().asFile
+        Files.createDirectories(directory.toPath())
+        manifests.each { source ->
+            Files.copy(source.toPath(), directory.toPath().resolve(source.name), REPLACE_EXISTING)
+        }
+        boolean windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+        execOperations.exec {
+            workingDir directory
+            commandLine(windows ? ['cmd', '/d', '/c', 'npm.cmd'] : ['npm'])
+            args 'ci', '--no-audit', '--no-fund', '--include=dev'
+        }
+    }
+}
+
+def frontend = rootProject.layout.projectDirectory.dir('frontend')
+def webWorkspace = layout.buildDirectory.dir('frontend')
+def stagedFrontend = webWorkspace.map { it.dir('project') }
+def webInputs = frontend.asFileTree.matching {
+    include 'src/**', 'public/**', 'index.html', '*.config.*', 'package*.json', '.env', '.env.*'
+}
+
+def stageFrontend = tasks.register('stageFrontend', Sync) {
+    from webInputs
+    into stagedFrontend
+}
+
+def installFrontend = tasks.register('installFrontendDependencies', InstallAndroidWebDependencies) {
+    installDirectory.set(webWorkspace)
+    installMarker.set(webWorkspace.map { it.file('node_modules/.package-lock.json') })
+    manifests.from(frontend.file('package.json'), frontend.file('package-lock.json'))
+    outputs.upToDateWhen {
+        webWorkspace.get().file('node_modules/vite/bin/vite.js').asFile.isFile()
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def taskName = "bundle${variant.name.capitalize()}WebAssets"
+        def bundle = tasks.register(taskName, BuildAndroidWebAssets) {
+            dependsOn installFrontend, stageFrontend
+            frontendDirectory.set(stagedFrontend)
+            dependencyDirectory.set(webWorkspace)
+            buildMode.set(variant.buildType == 'debug' ? 'android-debug' : 'android-release')
+            apiUrl.set(providers.environmentVariable('VITE_ANDROID_API_URL').orElse(''))
+            webFiles.from(webInputs, installFrontend.flatMap { it.installMarker })
+            outputDirectory.set(layout.buildDirectory.dir("generated/webAssets/${variant.name}"))
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(bundle) { it.outputDirectory }
+    }
+}

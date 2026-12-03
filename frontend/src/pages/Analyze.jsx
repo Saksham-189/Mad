@@ -3,6 +3,7 @@ import { Sidebar, TopNavbar, ToastNotification } from "./Dashboard";
 import { Reveal, StaggerContainer, StaggerItem, HoverCard, HoverButton } from "../components/Motion";
 import { motion, AnimatePresence } from "framer-motion";
 import { analysisApi } from "../services/api";
+import LinkReports from "../components/LinkReports";
 function riskBucket(level) {
   const u = (level || "").toUpperCase();
   if (u.includes("HIGH")) return "HIGH";
@@ -80,7 +81,7 @@ function AIResponseBubble({ setInsightsOpen, setFeedbackOpen, result }) {
                 <span className={`${style.badge} border px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider max-w-[220px] truncate`} title={levelLabel}>
                   {levelLabel || `${bucket} risk`}
                 </span>
-                <span className="text-xs font-bold text-slate-500">Fraud {(prob * 100).toFixed(0)}%</span>
+                <span className="text-xs font-bold text-slate-500">Risk score {(prob * 100).toFixed(0)}%</span>
                 {result?.behavior_score != null && (
                   <span className="text-xs font-bold text-slate-400">
                     Behavior {(Number(result.behavior_score) * 100).toFixed(0)}%
@@ -326,6 +327,8 @@ export default function Analyze() {
   };
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (stage === "loading") return;
+    const url = activeTab === "url" ? inputUrl.trim() : "";
     let lines = [];
     let preview = "";
     if (activeTab === "text") {
@@ -345,12 +348,10 @@ export default function Analyze() {
         preview = lines[0];
       }
     } else if (activeTab === "url") {
-      if (!inputUrl.trim() || !inputUrl.includes(".")) {
-        setInputError("Please enter a valid URL.");
+      if (!url) {
+        setInputError("Please enter a link to check.");
         return;
       }
-      lines = ["Scanning URL: " + inputUrl];
-      preview = lines[0];
     } else {
       setInputError("File upload is not wired to the API yet.");
       return;
@@ -360,25 +361,24 @@ export default function Analyze() {
     setSubmittedMessages(lines);
     setLastPreviewText(preview);
     setInputMessage("");
-    setInputUrl("");
     setStage("loading");
     setInsightsOpen(false);
     setIsSaved(false);
     setAnalysisResult(null);
     try {
-      const result =
-        activeTab === "text" && conversationMode
+      const result = url
+        ? await analysisApi.analyzeUrl(url)
+        : conversationMode
           ? await analysisApi.analyzeConversation(lines)
           : await analysisApi.analyzeMessage(lines[0]);
       if (result.error) {
         setStage("error");
-        const msg = result._network
-          ? "Server not reachable"
-          : result.error || "Unable to analyze. Try again.";
+        const msg = result.error;
         setErrorDetail(msg);
         triggerToast("Analysis failed", msg);
         return;
       }
+      if (url) setInputUrl("");
       setAnalysisResult(result);
       setStage("success");
     } catch {
@@ -393,13 +393,13 @@ export default function Analyze() {
     }
   }, [stage]);
   return (
-    <div className="bg-slate-50 min-h-screen flex font-body-md text-slate-900 overflow-hidden">
+    <div className="bg-slate-50 h-dvh flex font-body-md text-slate-900 overflow-hidden">
       <Sidebar isCollapsed={isSidebarCollapsed} setCollapsed={setSidebarCollapsed} />
       <div className="flex-grow flex flex-col min-w-0 relative">
         <TopNavbar title="Chat Analysis" />
         {}
-        <div className="flex-grow flex flex-col items-center justify-between p-4 md:p-8 overflow-y-auto relative" ref={scrollRef}>
-          <div className="w-full max-w-4xl flex flex-col gap-6 pt-4 pb-24">
+        <div className="flex-grow min-h-0 p-4 md:p-8 overflow-y-auto" ref={scrollRef}>
+          <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 pt-4">
             {}
             {stage === "default" && (
               <div className="flex flex-col items-center justify-center text-center mt-20 opacity-60">
@@ -448,33 +448,36 @@ export default function Analyze() {
               </Reveal>
             )}
             {stage === "success" && (
-              <div className="flex justify-start relative">
-                <AIResponseBubble setInsightsOpen={setInsightsOpen} setFeedbackOpen={setIsFeedbackOpen} result={analysisResult} />
+              <div className="flex flex-col items-start gap-2">
+                {analysisResult.kind !== "url" && (
+                  <AIResponseBubble setInsightsOpen={setInsightsOpen} setFeedbackOpen={setIsFeedbackOpen} result={analysisResult} />
+                )}
+                <LinkReports links={analysisResult.links} />
                 {}
-                <div className="absolute top-2 -right-16 md:-right-24 flex flex-col gap-2">
+                <div className="flex gap-2">
                   <button onClick={handleSave} disabled={isSaved} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-sm border ${isSaved ? 'bg-emerald-100 text-emerald-600 border-emerald-200' : 'bg-white text-slate-500 hover:text-slate-900 border-slate-200 hover:bg-slate-50'}`}>
                     <span className="material-symbols-outlined text-[20px]">{isSaved ? "check_circle" : "bookmark"}</span>
                   </button>
-                  <div className="relative">
+                  {analysisResult.kind !== "url" && <div className="relative">
                     <button onClick={() => setShowExportMenu(!showExportMenu)} disabled={isExporting} className="w-10 h-10 bg-white border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-full flex items-center justify-center transition-all shadow-sm">
                       {isExporting ? <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div> : <span className="material-symbols-outlined text-[20px]">download</span>}
                     </button>
                     <AnimatePresence>
                       {showExportMenu && (
-                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute top-0 left-12 w-32 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-30">
+                        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="absolute bottom-full left-0 mb-2 w-32 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-30">
                           <button onClick={() => handleExport("pdf")} className="w-full text-left px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 border-b border-slate-100">As PDF</button>
                           <button onClick={() => handleExport("json")} className="w-full text-left px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">As JSON</button>
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </div>
+                  </div>}
                 </div>
               </div>
             )}
           </div>
         </div>
         {}
-        <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-slate-50 via-slate-50 to-transparent pt-10 pb-6 px-4 md:px-8 flex flex-col items-center z-20">
+        <div className="shrink-0 w-full bg-slate-50 pt-2 pb-6 px-4 md:px-8 flex flex-col items-center z-20">
           <div className="w-full max-w-4xl flex flex-wrap items-center gap-2 mb-2">
             {[
               { id: "text", icon: "notes", label: "Text" },
@@ -527,13 +530,17 @@ export default function Analyze() {
                   <div className="bg-slate-100 p-3 rounded-xl flex items-center justify-center text-slate-400 mr-2">
                     <span className="material-symbols-outlined">public</span>
                   </div>
-                  <input 
-                    type="url"
-                    className={`flex-grow bg-transparent text-sm focus:outline-none pr-14 ${inputError ? 'text-red-600' : 'text-slate-800'}`}
-                    placeholder="Enter URL to analyze for phishing..."
+                  <input
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-label="Link to check"
+                    maxLength={5000}
+                    className={`min-w-0 flex-grow bg-transparent text-sm focus:outline-none pr-14 ${inputError ? 'text-red-600' : 'text-slate-800'}`}
+                    placeholder="Paste a link or enter a domain"
                     value={inputUrl}
                     onChange={(e) => { setInputUrl(e.target.value); if (inputError) setInputError(""); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit(e); } }}
                     disabled={stage === "loading"}
                   />
                 </div>
@@ -548,6 +555,7 @@ export default function Analyze() {
               {activeTab !== "file" && (
                 <button 
                   type="submit" 
+                  aria-label="Analyze input"
                   disabled={(activeTab === "text" && !inputMessage.trim()) || (activeTab === "url" && !inputUrl.trim()) || stage === "loading"} 
                   className="absolute right-3 bottom-3 w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center disabled:opacity-50 disabled:bg-slate-200 disabled:text-slate-400 transition-colors shadow-sm"
                 >

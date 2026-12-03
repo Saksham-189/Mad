@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { HoverButton } from "../components/Motion"
 import { authApi, checkHealth } from "../services/api"
+import { apiUnavailable, isAndroid } from "../platform"
 function PasswordStrength({ password }) {
   if (!password) return null;
   let score = 0;
@@ -77,12 +78,11 @@ function LoginForm({ onSwitch }) {
     if (Object.keys(v).length) { setErrors(v); return; }
     setErrors({}); setApiError(""); setLoading(true);
     try {
-      const isOnline = await checkHealth();
+      const isOnline = isAndroid || await checkHealth();
       if (isOnline) {
         const res = await authApi.login(email, password);
-        if (res.error) {
-          setApiError(res.error);
-          setLoading(false);
+        if (res.error || !res.token) {
+          setApiError(res.error || "Sign-in failed. Please try again.");
           return;
         }
         localStorage.setItem("token", res.token);
@@ -92,9 +92,15 @@ function LoginForm({ onSwitch }) {
       localStorage.setItem("fs_user", JSON.stringify({ name: email.split("@")[0], email }));
       navigate("/dashboard");
     } catch {
+      if (isAndroid) {
+        setApiError(apiUnavailable);
+        return;
+      }
       localStorage.setItem("fs_authed", "true");
       localStorage.setItem("fs_user", JSON.stringify({ name: email.split("@")[0], email }));
       navigate("/dashboard");
+    } finally {
+      setLoading(false);
     }
   };
   return (
@@ -143,17 +149,26 @@ function RegisterForm({ onSwitch }) {
     if (Object.keys(v).length) { setErrors(v); return; }
     setErrors({}); setLoading(true);
     try {
-      const isOnline = await checkHealth();
+      const isOnline = isAndroid || await checkHealth();
       if (isOnline) {
         const reg = await authApi.register(email, password);
-        if (reg.error) { setErrors({ email: reg.error }); setLoading(false); return; }
+        if (reg.error) { setErrors({ email: reg.error }); return; }
         const login = await authApi.login(email, password);
         if (login.token) {
           localStorage.setItem("token", login.token);
           localStorage.setItem("user_id", login.user_id);
+        } else if (isAndroid) {
+          setErrors({ email: login.error || "Account created. Sign in to continue." });
+          return;
         }
       }
     } catch {
+      if (isAndroid) {
+        setErrors({ email: apiUnavailable });
+        return;
+      }
+    } finally {
+      setLoading(false);
     }
     localStorage.setItem("fs_authed", "true");
     localStorage.setItem("fs_user", JSON.stringify({ name, email }));
@@ -263,7 +278,9 @@ function ResetPasswordForm() {
   );
 }
 export function AuthGuard({ children }) {
-  const isAuthed = localStorage.getItem("fs_authed") === "true";
+  const isAuthed = isAndroid
+    ? Boolean(localStorage.getItem("token"))
+    : localStorage.getItem("fs_authed") === "true";
   if (!isAuthed) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -287,6 +304,8 @@ export function AuthGuard({ children }) {
 export function performLogout(navigate) {
   localStorage.removeItem("fs_authed");
   localStorage.removeItem("fs_user");
+  localStorage.removeItem("token");
+  localStorage.removeItem("user_id");
   navigate("/login");
 }
 export default function Auth() {

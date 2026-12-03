@@ -11,4 +11,5 @@ scikit-learn
 numpy
 pandas
 requests
+idna
 gunicorn

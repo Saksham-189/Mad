@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Reveal, StaggerContainer, StaggerItem, HoverCard, HoverButton } from "../components/Motion";
 import { motion, AnimatePresence } from "framer-motion";
 import { performLogout } from "./Auth";
@@ -49,7 +49,7 @@ const sidebarNavItems = [
   { name: "Developers", icon: "code", to: "/developers" },
 ];
 function SidebarContent({ isCollapsed }) {
-  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const { pathname } = useLocation();
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("fs_user") || '{"name":"John Doe"}');
   const initials = user.name ? user.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0,2) : "JD";
@@ -61,9 +61,9 @@ function SidebarContent({ isCollapsed }) {
       </div>
       <div className="flex-grow py-4 px-3 flex flex-col gap-1 overflow-y-auto scrollbar-hide">
         {sidebarNavItems.map(item => {
-          const isActive = currentPath === item.to;
+          const isActive = pathname === item.to;
           return (
-            <Link key={item.name} to={item.to || "#"} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${isActive ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+            <Link key={item.name} to={item.to} aria-current={isActive ? "page" : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${isActive ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
               <span className={`material-symbols-outlined text-[22px] transition-transform duration-200 group-hover:scale-110`}>{item.icon}</span>
               {!isCollapsed && <span className="text-sm">{item.name}</span>}
             </Link>
@@ -107,7 +107,7 @@ export function Sidebar({ isCollapsed, setCollapsed }) {
         )}
       </AnimatePresence>
       {}
-      <button onClick={() => setMobileOpen(true)} className="fixed bottom-6 left-6 z-30 md:hidden w-12 h-12 bg-primary text-white rounded-full shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
+      <button onClick={() => setMobileOpen(true)} aria-label="Open navigation" className="fixed bottom-6 left-6 z-30 md:hidden w-12 h-12 bg-primary text-white rounded-full shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform">
         <span className="material-symbols-outlined">menu</span>
       </button>
     </>
