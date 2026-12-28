@@ -7,5 +7,5 @@ export const apiBase = (isAndroid
 ).replace(/\/+$/, "");
 
 export const apiUnavailable = isAndroid
-  ? "FraudSentinel could not reach its API. Check that the server is running and the app has the correct API URL."
+  ? "PhishGuard could not reach its API. Check that the server is running and the app has the correct API URL."
   : "Server not reachable. Start the API (uvicorn) or check the URL.";

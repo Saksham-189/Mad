@@ -14,7 +14,7 @@ function Navbar() {
       className={`sticky top-0 z-50 w-full font-headline-md antialiased transition-all duration-300 ${scrolled ? "bg-white/90 backdrop-blur-xl border-b border-slate-200/50 shadow-[0_4px_20px_rgba(0,0,0,0.05)]" : "bg-transparent"}`}>
       <div className="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-8">
-          <Link className="text-xl font-bold tracking-tight text-slate-900" to="/">FraudSentinel</Link>
+          <Link className="text-xl font-bold tracking-tight text-slate-900" to="/">PhishGuard</Link>
           <div className="hidden md:flex gap-6">
             {[{ l: "Platform", to: "/" }, { l: "Solutions", active: true }, { l: "Developers", to: "/developers" }, { l: "Pricing", to: "/pricing" }].map(n => (
               <Link key={n.l} to={n.to || "#"} className={`relative font-medium transition-colors duration-200 group ${n.active ? "text-indigo-600 font-semibold" : "text-slate-600 hover:text-indigo-500"}`}>
@@ -42,7 +42,7 @@ function HeroSection() {
         <Reveal><h1 className="font-headline-xl text-[56px] leading-[1.1] font-bold text-on-background tracking-tight">AI That Understands Real-World Fraud</h1></Reveal>
         <Reveal delay={0.1}>
           <p className="font-body-lg text-xl text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
-            From suspicious messages to full conversations, FraudSentinel helps identify scams using behavioral intelligence and contextual analysis.
+            From suspicious messages to full conversations, PhishGuard helps identify scams using behavioral intelligence and contextual analysis.
           </p>
         </Reveal>
         <Reveal delay={0.2}>
@@ -291,13 +291,13 @@ function Footer() {
   return (
     <footer className="bg-slate-50 w-full py-12 px-6 border-t border-slate-200 text-sm">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="text-lg font-bold text-slate-900">FraudSentinel</div>
+        <div className="text-lg font-bold text-slate-900">PhishGuard</div>
         <div className="flex flex-wrap justify-center gap-6">
           {["Privacy Policy", "Terms of Service", "Security", "Contact"].map((t) => (
             <a key={t} className="text-slate-500 hover:text-indigo-600 transition-colors opacity-80 hover:opacity-100" href="#">{t}</a>
           ))}
         </div>
-        <div className="text-slate-500">© 2024 FraudSentinel AI. All rights reserved.</div>
+        <div className="text-slate-500">© 2024 PhishGuard AI. All rights reserved.</div>
       </div>
     </footer>
   )

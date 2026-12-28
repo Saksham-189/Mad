@@ -195,7 +195,7 @@ export default function UIStates() {
           <Reveal>
             <div className="mb-10">
               <h1 className="text-3xl font-bold text-slate-900 tracking-tight">UI Component System</h1>
-              <p className="text-slate-500 mt-2">Production-ready interaction states for FraudSentinel.</p>
+              <p className="text-slate-500 mt-2">Production-ready interaction states for PhishGuard.</p>
             </div>
           </Reveal>
           <StaggerContainer className="space-y-12">

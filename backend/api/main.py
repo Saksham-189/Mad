@@ -23,7 +23,7 @@ from api.user_store import create_user, verify_user, create_session
 from api.auth import get_current_user
 from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(
-    title="Fraud Sentinel API",
+    title="PhishGuard API",
     description="Offline Fraud Detection System",
     version="1.0"
 )

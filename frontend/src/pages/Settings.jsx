@@ -149,7 +149,7 @@ export default function Settings() {
             <div className="mb-10 flex justify-between items-end">
               <div>
                 <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Configuration</h1>
-                <p className="text-slate-500 mt-2">Customize how FraudSentinel analyzes and presents data.</p>
+                <p className="text-slate-500 mt-2">Customize how PhishGuard analyzes and presents data.</p>
               </div>
               <HoverButton onClick={handleSave} className="bg-primary text-white px-6 py-2.5 rounded-xl font-bold shadow-sm">
                 Save Changes

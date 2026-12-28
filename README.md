@@ -1,6 +1,6 @@
-# FraudSentinel
+# PhishGuard
 
-FraudSentinel analyzes suspicious text messages and conversations using a FastAPI backend. The Android app uses a Kotlin activity to run the bundled React interface.
+PhishGuard analyzes suspicious text messages and conversations using a FastAPI backend. The Android app uses a Kotlin activity to run the bundled React interface.
 
 ## Run in Android Studio
 

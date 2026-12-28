@@ -406,7 +406,7 @@ export default function Analyze() {
                 <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center mb-6 text-slate-400">
                   <span className="material-symbols-outlined text-[40px]">security</span>
                 </div>
-                <h2 className="text-2xl font-bold text-slate-800 mb-2">FraudSentinel Intelligence</h2>
+                <h2 className="text-2xl font-bold text-slate-800 mb-2">PhishGuard Intelligence</h2>
                 <p className="text-slate-600 max-w-sm">Paste a suspicious message, email, or conversation snippet to run it through the behavioral engine.</p>
               </div>
             )}

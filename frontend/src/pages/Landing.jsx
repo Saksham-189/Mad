@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { Reveal, StaggerContainer, StaggerItem, HoverCard, Float, HoverButton } from "../components/Motion"
+import { Reveal, StaggerContainer, StaggerItem, HoverCard, Float } from "../components/Motion"
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
@@ -14,7 +14,7 @@ export function Navbar() {
       className={`sticky top-0 z-50 w-full font-headline-md antialiased transition-all duration-300 ${scrolled ? "bg-white/90 backdrop-blur-xl border-b border-slate-200/50 shadow-[0_4px_20px_rgba(0,0,0,0.05)]" : "bg-transparent"}`}>
       <div className="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-8">
-          <Link className="text-xl font-bold tracking-tight text-slate-900" to="/">FraudSentinel</Link>
+          <Link className="text-xl font-bold tracking-tight text-slate-900" to="/">PhishGuard</Link>
           <div className="hidden md:flex gap-6">
             {[{ l: "Platform", active: true }, { l: "Solutions", to: "/solutions" }, { l: "Developers", to: "/developers" }, { l: "Pricing", to: "/pricing" }].map(n => (
               <Link key={n.l} to={n.to || "#"} className={`relative font-medium transition-colors duration-200 group ${n.active ? "text-indigo-600 font-semibold" : "text-slate-600 hover:text-indigo-500"}`}>
@@ -26,7 +26,7 @@ export function Navbar() {
         </div>
         <div className="flex items-center gap-4">
           <Link to="/login" className="text-indigo-600 font-medium hover:text-indigo-500 transition-colors duration-200">Login</Link>
-          <HoverButton className="bg-primary text-on-primary px-4 py-2 rounded-lg font-medium shadow-sm hover:shadow-md transition-shadow">View Demo</HoverButton>
+          <Link to="/?demo=1" className="bg-primary text-on-primary px-4 py-2 rounded-lg font-medium shadow-sm hover:shadow-md transition-shadow">View Demo</Link>
         </div>
       </div>
     </motion.nav>
@@ -46,7 +46,7 @@ function HeroSection() {
             <motion.div whileHover={{ scale: 1.04, boxShadow: "0 8px 30px rgba(53,37,205,0.25)" }} whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 400, damping: 15 }}>
               <Link to="/login" className="bg-gradient-to-r from-primary to-secondary text-on-primary px-6 py-3 rounded-lg font-headline-md text-body-md shadow-[0_4px_20px_rgba(0,0,0,0.1)] block">Try Now</Link>
             </motion.div>
-            <HoverButton className="border border-outline-variant text-on-surface px-6 py-3 rounded-lg font-headline-md text-body-md hover:bg-surface-variant transition-colors">View Demo</HoverButton>
+            <Link to="/?demo=1" className="border border-outline-variant text-on-surface px-6 py-3 rounded-lg font-headline-md text-body-md hover:bg-surface-variant transition-colors">View Demo</Link>
           </div>
         </Reveal>
       </div>
@@ -178,10 +178,10 @@ function FeaturesSection() {
     }
   ];
   return (
-    <section className="w-full bg-surface-container-low py-28 px-6 overflow-hidden">
+    <section id="demo" className="w-full scroll-mt-20 bg-surface-container-low py-28 px-6 overflow-hidden">
       <div className="max-w-[1200px] mx-auto">
         <div className="text-center mb-20">
-          <h2 className="font-headline-lg text-[40px] font-bold text-on-background mb-4 tracking-tight">How FraudSentinel Understands Fraud</h2>
+          <h2 className="font-headline-lg text-[40px] font-bold text-on-background mb-4 tracking-tight">How PhishGuard Understands Fraud</h2>
           <p className="font-body-md text-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed">Our system doesn’t just scan for keywords — it understands intent, behavior, and context across conversations.</p>
         </div>
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 items-start">
@@ -318,7 +318,7 @@ function CTASection() {
           Start Detecting Fraud Now
         </h2>
         <p className="font-body-lg text-body-lg text-slate-400 max-w-xl">
-          Join thousands of companies using FraudSentinel to protect their customers and prevent financial losses.
+          Join thousands of companies using PhishGuard to protect their customers and prevent financial losses.
         </p>
         {}
         <div className="flex justify-center gap-4 mt-2">
@@ -326,9 +326,6 @@ function CTASection() {
             Get Started Free
             <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
           </Link>
-          <button className="border border-slate-600 text-slate-300 px-7 py-3.5 rounded-full font-headline-md text-body-md font-semibold hover:bg-white/5 hover:border-slate-500 transition-all duration-200">
-            Talk to Sales
-          </button>
         </div>
         {}
         <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 mt-6">
@@ -347,18 +344,25 @@ function Footer() {
   return (
     <Reveal><footer className="bg-slate-50 w-full py-12 px-6 border-t border-slate-200 text-sm">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-        <div className="text-lg font-bold text-slate-900">FraudSentinel</div>
+        <div className="text-lg font-bold text-slate-900">PhishGuard</div>
         <div className="flex flex-wrap justify-center gap-6">
           {["Privacy Policy", "Terms of Service", "Security", "Status", "Contact"].map((t) => (
             <a key={t} className="text-slate-500 hover:text-indigo-600 transition-colors opacity-80 hover:opacity-100" href="#">{t}</a>
           ))}
         </div>
-        <div className="text-slate-500">© 2024 FraudSentinel AI. All rights reserved.</div>
+        <div className="text-slate-500">© 2024 PhishGuard AI. All rights reserved.</div>
       </div>
     </footer></Reveal>
   )
 }
 export default function Landing() {
+  const { search, key } = useLocation()
+  useEffect(() => {
+    if (new URLSearchParams(search).get("demo") === "1") {
+      document.getElementById("demo")?.scrollIntoView({ behavior: "instant" })
+    }
+  }, [search, key])
+
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen flex flex-col">
       <Navbar />

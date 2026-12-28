@@ -120,7 +120,7 @@ export default function Pricing() {
       <nav className="sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-slate-200/50 shadow-[0_4px_20px_rgba(0,0,0,0.05)]">
         <div className="flex items-center justify-between px-6 py-4 max-w-7xl mx-auto">
           <div className="flex items-center gap-8">
-            <Link className="text-xl font-bold tracking-tight text-slate-900" to="/">FraudSentinel</Link>
+            <Link className="text-xl font-bold tracking-tight text-slate-900" to="/">PhishGuard</Link>
             <div className="hidden md:flex gap-6">
               {[{ l: "Platform", to: "/" }, { l: "Solutions", to: "/solutions" }, { l: "Developers", to: "/developers" }, { l: "Pricing", active: true }].map(n => (
                 <Link key={n.l} to={n.to || "#"} className={`relative font-medium transition-colors duration-200 group ${n.active ? "text-indigo-600 font-semibold" : "text-slate-600 hover:text-indigo-500"}`}>
@@ -268,7 +268,7 @@ export default function Pricing() {
         {}
         <section className="py-12">
           <Reveal>
-            <h2 className="text-3xl font-bold text-slate-900 mb-10 text-center">Why FraudSentinel?</h2>
+            <h2 className="text-3xl font-bold text-slate-900 mb-10 text-center">Why PhishGuard?</h2>
           </Reveal>
           <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
@@ -305,9 +305,9 @@ export default function Pricing() {
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary/20 rounded-full blur-3xl -translate-x-1/2 translate-y-1/2"></div>
           <Reveal className="relative z-10 max-w-2xl mx-auto">
             <h2 className="text-4xl md:text-5xl font-black mb-6 tracking-tight">Start Protecting Yourself Today</h2>
-            <p className="text-lg text-indigo-100 mb-10">Join thousands of individuals and teams securing their communications with FraudSentinel.</p>
+            <p className="text-lg text-indigo-100 mb-10">Join thousands of individuals and teams securing their communications with PhishGuard.</p>
             <HoverButton scale={1.05} className="bg-white text-primary px-10 py-4 rounded-full font-bold text-lg shadow-xl shadow-indigo-900/50 hover:shadow-2xl transition-all">
-              Try FraudSentinel Free
+              Try PhishGuard Free
             </HoverButton>
           </Reveal>
         </section>
@@ -315,13 +315,13 @@ export default function Pricing() {
       {}
       <footer className="bg-slate-50 w-full py-12 px-6 border-t border-slate-200 text-sm">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="text-lg font-bold text-slate-900 tracking-tight">FraudSentinel</div>
+          <div className="text-lg font-bold text-slate-900 tracking-tight">PhishGuard</div>
           <div className="flex flex-wrap justify-center gap-6">
             {["Documentation", "GitHub", "API Reference", "Contact"].map((t) => (
               <a key={t} className="text-slate-500 hover:text-indigo-600 font-medium transition-colors" href="#">{t}</a>
             ))}
           </div>
-          <div className="text-slate-500 font-medium">© 2024 FraudSentinel AI. All rights reserved.</div>
+          <div className="text-slate-500 font-medium">© 2024 PhishGuard AI. All rights reserved.</div>
         </div>
       </footer>
     </div>

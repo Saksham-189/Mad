@@ -1,4 +1,5 @@
 <resources>
-    <string name="app_name">FraudSentinel</string>
+    <string name="app_name">PhishGuard</string>
+    <string name="loading_app">Opening PhishGuard…</string>
     <string name="no_browser">No browser is available to open this link.</string>
 </resources>

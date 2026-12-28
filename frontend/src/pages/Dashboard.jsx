@@ -48,7 +48,7 @@ const sidebarNavItems = [
   { name: "Solutions", icon: "lightbulb", to: "/solutions" },
   { name: "Developers", icon: "code", to: "/developers" },
 ];
-function SidebarContent({ isCollapsed }) {
+function SidebarContent({ isCollapsed, onNavigate }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem("fs_user") || '{"name":"John Doe"}');
@@ -56,14 +56,14 @@ function SidebarContent({ isCollapsed }) {
   return (
     <>
       <div className="p-6 flex items-center justify-between border-b border-surface-variant">
-        {!isCollapsed && <span className="font-headline-md font-bold text-lg text-slate-900 tracking-tight whitespace-nowrap">FraudSentinel</span>}
+        {!isCollapsed && <span className="font-headline-md font-bold text-lg text-slate-900 tracking-tight whitespace-nowrap">PhishGuard</span>}
         {isCollapsed && <span className="font-headline-md font-bold text-lg text-primary mx-auto">FS</span>}
       </div>
-      <div className="flex-grow py-4 px-3 flex flex-col gap-1 overflow-y-auto scrollbar-hide">
+      <div className="min-h-0 flex-grow py-4 px-3 flex flex-col gap-1 overflow-y-auto scrollbar-hide">
         {sidebarNavItems.map(item => {
           const isActive = pathname === item.to;
           return (
-            <Link key={item.name} to={item.to} aria-current={isActive ? "page" : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${isActive ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
+            <Link key={item.name} to={item.to} onClick={onNavigate} aria-current={isActive ? "page" : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${isActive ? 'bg-primary/10 text-primary font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
               <span className={`material-symbols-outlined text-[22px] transition-transform duration-200 group-hover:scale-110`}>{item.icon}</span>
               {!isCollapsed && <span className="text-sm">{item.name}</span>}
             </Link>
@@ -71,7 +71,7 @@ function SidebarContent({ isCollapsed }) {
         })}
       </div>
       <div className="p-4 border-t border-surface-variant">
-        <Link to="/profile" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+        <Link to="/profile" onClick={onNavigate} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
           <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">{initials}</div>
           {!isCollapsed && <div className="flex flex-col"><span className="text-sm font-semibold text-slate-900">{user.name}</span><span className="text-xs text-slate-500">Admin</span></div>}
         </Link>
@@ -100,8 +100,8 @@ export function Sidebar({ isCollapsed, setCollapsed }) {
         {mobileOpen && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 md:hidden" onClick={() => setMobileOpen(false)}></motion.div>
-            <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ type: "spring", damping: 25, stiffness: 200 }} className="fixed top-0 left-0 h-screen w-[280px] bg-white shadow-2xl z-50 flex flex-col md:hidden">
-              <SidebarContent isCollapsed={false} />
+            <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ type: "spring", damping: 25, stiffness: 200 }} className="fixed top-0 left-0 h-dvh w-[280px] max-w-full bg-white shadow-2xl z-50 flex flex-col md:hidden">
+              <SidebarContent isCollapsed={false} onNavigate={() => setMobileOpen(false)} />
             </motion.aside>
           </>
         )}

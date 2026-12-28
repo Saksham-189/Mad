@@ -339,12 +339,12 @@ export default function Auth() {
         <div className="relative z-10">
           <Link to="/" className="flex items-center gap-2 mb-2">
             <span className="material-symbols-outlined text-[28px]">shield_locked</span>
-            <span className="font-headline-md font-bold text-xl tracking-tight">FraudSentinel</span>
+            <span className="font-headline-md font-bold text-xl tracking-tight">PhishGuard</span>
           </Link>
         </div>
         <div className="relative z-10 max-w-md">
           <h2 className="text-3xl font-bold leading-snug mb-4">Analyze conversations.<br/>Detect fraud.<br/>Stay secure.</h2>
-          <p className="text-white/70 leading-relaxed text-sm">FraudSentinel uses hybrid AI to detect social engineering, phishing, and credential theft in real-time — all processed locally on your device.</p>
+          <p className="text-white/70 leading-relaxed text-sm">PhishGuard uses hybrid AI to detect social engineering, phishing, and credential theft in real-time — all processed locally on your device.</p>
           <div className="mt-10 space-y-4">
             {[
               { icon: "psychology", text: "Behavioral analysis engine" },
@@ -360,7 +360,7 @@ export default function Auth() {
             ))}
           </div>
         </div>
-        <p className="text-white/40 text-xs relative z-10">© 2026 FraudSentinel. All rights reserved.</p>
+        <p className="text-white/40 text-xs relative z-10">© 2026 PhishGuard. All rights reserved.</p>
       </div>
       {}
       <div className="flex-grow flex items-center justify-center p-6 md:p-12">
@@ -369,7 +369,7 @@ export default function Auth() {
           <div className="lg:hidden text-center mb-8">
             <Link to="/" className="inline-flex items-center gap-2 text-slate-900">
               <span className="material-symbols-outlined text-primary text-[28px]">shield_locked</span>
-              <span className="font-headline-md font-bold text-xl tracking-tight">FraudSentinel</span>
+              <span className="font-headline-md font-bold text-xl tracking-tight">PhishGuard</span>
             </Link>
           </div>
           {!isForgotRoute && !isResetRoute && (

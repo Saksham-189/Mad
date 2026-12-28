@@ -1,6 +1,6 @@
-# Deployment Guide for FraudSentinel
+# Deployment Guide for PhishGuard
 
-This guide outlines the steps and requirements for deploying the FraudSentinel application to a production environment (such as Render, Heroku, or a VPS).
+This guide outlines the steps and requirements for deploying the PhishGuard application to a production environment (such as Render, Heroku, or a VPS).
 
 ## 1. Environment Variables
 

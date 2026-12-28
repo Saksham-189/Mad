@@ -174,7 +174,7 @@ function HistoryList({ conversations, activeId, setActiveId, filter, setFilter, 
         </div>
       </div>
       {}
-      <div className="flex-grow overflow-y-auto bg-white">
+      <div className="min-h-0 flex-grow overflow-y-auto bg-white">
         {isLoading ? (
           <HistoryListSkeleton />
         ) : conversations.length === 0 ? (
@@ -516,7 +516,7 @@ export default function History() {
   return (
     <div className="bg-slate-50 min-h-screen flex font-body-md text-slate-900 overflow-hidden">
       <Sidebar isCollapsed={isSidebarCollapsed} setCollapsed={setSidebarCollapsed} />
-      <div className="flex-grow flex flex-col min-w-0 h-screen overflow-hidden relative">
+      <div className="flex-grow flex flex-col min-w-0 h-dvh overflow-hidden relative">
         <TopNavbar title="Conversation History" />
         {}
         <div className="min-h-0 flex-grow flex flex-col md:flex-row overflow-hidden relative">

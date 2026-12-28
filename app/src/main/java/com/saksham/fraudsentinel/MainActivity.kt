@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.WindowInsets
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -13,25 +14,66 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewStartUpConfig
+import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
-    private lateinit var webView: WebView
+    private var webView: WebView? = null
+    private var pendingWebState: Bundle? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @androidx.annotation.OptIn(markerClass = [WebViewCompat.ExperimentalAsyncStartUp::class])
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingWebState = savedInstanceState
 
+        val container = FrameLayout(this).apply {
+            setBackgroundColor(getColor(android.R.color.white))
+            addView(
+                TextView(context).apply { setText(R.string.loading_app) },
+                FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)
+            )
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            container.setOnApplyWindowInsetsListener { view, insets ->
+                val safeArea = insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
+                )
+                view.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
+                WindowInsets.CONSUMED
+            }
+        }
+        setContentView(container)
+        WindowCompat.getInsetsController(window, container).isAppearanceLightNavigationBars = true
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val view = webView
+                if (view != null && view.canGoBack()) view.goBack() else finish()
+            }
+        })
+
+        val config = WebViewStartUpConfig.Builder(webStartupExecutor).build()
+        WebViewCompat.startUpWebView(applicationContext, config) {
+            if (!isDestroyed && !isFinishing) openWebApp(container)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun openWebApp(container: FrameLayout) {
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler(ASSET_PATH, WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
-        webView = WebView(this).apply {
+        val view = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -65,34 +107,16 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val container = FrameLayout(this).apply {
-            setBackgroundColor(getColor(android.R.color.white))
-            addView(webView, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            ))
+        webView = view
+        container.removeAllViews()
+        container.addView(view, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        if (pendingWebState?.let(view::restoreState) == null) {
+            view.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}$START_PATH")
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            container.setOnApplyWindowInsetsListener { view, insets ->
-                val safeArea = insets.getInsets(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
-                )
-                view.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
-                WindowInsets.CONSUMED
-            }
-        }
-        setContentView(container)
-        WindowCompat.getInsetsController(window, container).isAppearanceLightNavigationBars = true
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
-            }
-        })
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}$START_PATH")
-        }
+        pendingWebState = null
     }
 
     private fun openInBrowser(url: Uri) {
@@ -105,17 +129,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        webView?.saveState(outState) ?: pendingWebState?.let(outState::putAll)
     }
 
     override fun onDestroy() {
-        (webView.parent as? FrameLayout)?.removeView(webView)
-        webView.destroy()
+        webView?.let { view ->
+            (view.parent as? FrameLayout)?.removeView(view)
+            view.destroy()
+        }
+        webView = null
         super.onDestroy()
     }
 
     private companion object {
         const val ASSET_PATH = "/app/"
         const val START_PATH = ASSET_PATH + "index.html"
+        val webStartupExecutor = Executors.newSingleThreadExecutor()
     }
 }

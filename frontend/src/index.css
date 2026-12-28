@@ -7,9 +7,6 @@
 .material-symbols-outlined.fill {
   font-variation-settings: 'FILL' 1;
 }
-*, *::before, *::after {
-  scroll-behavior: smooth;
-}
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {

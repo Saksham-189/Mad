@@ -14,7 +14,7 @@ export default function About() {
               Defending the digital world with <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-fuchsia-600">behavioral intelligence.</span>
             </h1>
             <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto leading-relaxed">
-              FraudSentinel was built to move beyond simple keyword blocking. We analyze the psychology behind the message to catch sophisticated social engineering before it causes harm.
+              PhishGuard was built to move beyond simple keyword blocking. We analyze the psychology behind the message to catch sophisticated social engineering before it causes harm.
             </p>
           </Reveal>
         </section>
@@ -77,7 +77,7 @@ export default function About() {
         <section className="py-24 px-4 text-center">
           <Reveal>
             <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Ready to secure your communications?</h2>
-            <p className="text-lg text-slate-500 mb-10">Join thousands of users trusting FraudSentinel.</p>
+            <p className="text-lg text-slate-500 mb-10">Join thousands of users trusting PhishGuard.</p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
               <Link to="/register" className="bg-primary text-white px-8 py-4 rounded-xl font-bold shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all w-full sm:w-auto">
                 Create Free Account
@@ -94,9 +94,9 @@ export default function About() {
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-2 text-white font-black text-xl tracking-tight">
             <span className="material-symbols-outlined text-primary">shield_locked</span>
-            FraudSentinel
+            PhishGuard
           </div>
-          <p>© 2026 FraudSentinel. All rights reserved.</p>
+          <p>© 2026 PhishGuard. All rights reserved.</p>
           <div className="flex gap-6">
             <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
             <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>

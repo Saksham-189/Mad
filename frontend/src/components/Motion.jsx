@@ -1,6 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion"
 import { useLocation } from "react-router-dom"
+import { isAndroid } from "../platform"
 export function Reveal({ children, className = "", delay = 0 }) {
+  if (isAndroid) return <div className={className}>{children}</div>
   return (
     <motion.div
       initial={{ opacity: 0, y: 40 }}
@@ -64,6 +66,7 @@ export function HoverButton({ children, className = "", scale = 1.03, ...props }
   )
 }
 export function Float({ children, className = "", y = 10, duration = 4 }) {
+  if (isAndroid) return <div className={className}>{children}</div>
   return (
     <motion.div
       animate={{ y: [0, -y, 0] }}
